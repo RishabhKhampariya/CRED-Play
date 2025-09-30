@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CRED Play - Mirror Minds</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg-0:#040510; --bg-1:#0b0f16; --panel:#0c1116; --muted:#98a0ab; --text:#eaf6ff; --accent-cyan:#00ffd3; --accent-magenta:#ff3fb8; --accent-purple:#8b5cf6; --accent-teal:#14b8a6; --glass: rgba(255,255,255,0.02); --radius:6px; --card-elev: 0 12px 36px rgba(2,6,23,0.7); }
+    *{box-sizing:border-box} html,body{height:100%} body{margin:0;background:linear-gradient(180deg,var(--bg-0),var(--bg-1));color:var(--text);font-family:'Poppins',system-ui,Segoe UI,Roboto,-apple-system;-webkit-font-smoothing:antialiased}
+    .wrap{max-width:1200px;margin:28px auto;padding:20px} h1{font-family:'Playfair Display',serif;font-weight:800;font-size:28px;margin:0 0 6px;letter-spacing:-0.5px;color:var(--text)} .subtitle{font-size:13px;color:var(--muted);margin-bottom:12px}
+    .top-row{display:flex;align-items:center;justify-content:space-between;gap:16px} .round-pill{background:linear-gradient(90deg,var(--accent-cyan),var(--accent-magenta));padding:8px 12px;border-radius:6px;color:#041017;font-weight:800}
+    .board{display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.006));padding:18px;border-radius:var(--radius);box-shadow:var(--card-elev);border-left:3px solid rgba(255,255,255,0.02);position:relative;overflow:hidden}
+    .card::before{content:'';position:absolute;left:0;top:0;height:6px;width:100%;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-magenta));opacity:0.08}
+    .pill{display:inline-block;padding:8px 12px;border-radius:4px;background:var(--panel);color:var(--muted);font-weight:600}
+    .choices{display:flex;gap:12px;margin-top:14px} .choice{flex:1;padding:16px;border-radius:4px;text-align:center;cursor:pointer;user-select:none;border:2px solid transparent;background:linear-gradient(180deg, rgba(255,255,255,0.006), rgba(255,255,255,0.004));transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease} .choice:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(11,15,22,0.6)} .choice.selected{border-color:rgba(255,255,255,0.06);box-shadow:0 20px 48px rgba(0,0,0,0.7), 0 0 18px rgba(139,92,246,0.06)} .sym{font-size:30px;font-weight:800;display:block;color:var(--text)} .label{font-size:12px;color:var(--muted);margin-top:8px}
+    .controls{display:flex;gap:10px;margin-top:14px} .btn{padding:10px 14px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer;color:var(--text);font-weight:600} .btn.primary{background:linear-gradient(90deg,var(--accent-cyan),var(--accent-magenta));color:#041017;border:none;box-shadow:0 10px 30px rgba(0,0,0,0.6), 0 0 18px rgba(0,255,211,0.06)} .btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.02)} .btn.lightText{color:var(--text);border:1px solid rgba(255,255,255,0.04)} .btn.big{padding:16px 24px;font-size:18px}
+    .next-step{margin-top:12px;font-size:15px;font-weight:800;text-align:center;padding:12px;border-radius:6px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.008));border:1px solid rgba(255,255,255,0.02)} .highlight{color:var(--accent-cyan)}
+    .sidebar .card::before{opacity:0.06;background:linear-gradient(90deg,var(--accent-magenta),var(--accent-purple))}
+    .modal-backdrop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(2,4,8,0.8), rgba(2,4,8,0.9));z-index:999} .modal{width:520px;background:linear-gradient(180deg,#071018,#061018);border-radius:8px;padding:22px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 30px 80px rgba(2,6,23,0.8)} .modal h2{font-family:'Playfair Display',serif;margin:0 0 8px 0;color:var(--text);font-size:22px} .modal p{color:var(--muted);margin:0 0 12px 0}
+    .blank-screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(1,6,9,0.92),rgba(1,4,6,0.96));z-index:900}
+    #confettiCanvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1000}
+    .leader-banner{position:fixed;left:50%;transform:translateX(-50%);top:18px;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-magenta));color:#041017;padding:12px 18px;border-radius:6px;font-weight:800;box-shadow:0 18px 50px rgba(0,0,0,0.7);display:none;z-index:1100}
+    .pulse{animation:pulse .7s ease} @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+    @media (max-width:900px){ .board{grid-template-columns:1fr} .modal{width:92%} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <h1>CRED Play - Mirror Minds</h1>
+        <div class="subtitle">Guess the leader's selection to win points!</div>
+      </div>
+      <div>
+        <div id="roundInfo" class="round-pill">Round 1 of 10</div>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="card" id="mainCard">
+        <div id="gameBoard" style="font-weight:700;font-size:18px;color:var(--text)">Game not started</div>
+
+        <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">
+          <div class="pill" id="roleInfo">Player A leads (Rounds 1–5)</div>
+          <div style="color:var(--muted);font-size:13px" id="statusMsg">Next: Leader selects</div>
+        </div>
+
+        <div style="margin-top:14px">
+          <div class="prompt" id="turnPrompt" style="font-weight:800">Leader: Player A — secretly choose your symbol</div>
+          <div id="passTooltip" style="display:none;margin-top:12px;padding:10px;border-radius:6px;background:linear-gradient(90deg,var(--accent-magenta),var(--accent-purple));color:#041017;font-weight:700;text-align:center">Pass device to Guesser — Leader, please look away</div>
+          <div class="choices" id="choices">
+            <div class="choice" data-symbol="circle"><span class="sym">●</span><div class="label">Circle</div></div>
+            <div class="choice" data-symbol="triangle"><span class="sym">▲</span><div class="label">Triangle</div></div>
+            <div class="choice" data-symbol="square"><span class="sym">■</span><div class="label">Square</div></div>
+            <div class="choice" data-symbol="diamond"><span class="sym">◆</span><div class="label">Diamond</div></div>
+          </div>
+
+          <div class="controls">
+            <button class="btn primary" id="confirmBtn">Confirm</button>
+            <button class="btn" id="clearBtn">Clear</button>
+            <button class="btn lightText" id="revealBtn" disabled style="margin-left:8px">Reveal Round</button>
+            <button class="btn lightText" id="rulesBtn">Rules &amp; Instructions</button>
+          </div>
+
+          <div class="reveal" id="revealArea" style="display:none;margin-top:12px">
+            <div style="display:flex;justify-content:space-between;gap:12px">
+              <div style="text-align:center"><div style="color:var(--muted);font-size:12px">Leader chose</div><div id="leaderChoice" style="font-size:28px;font-weight:800;margin-top:6px">—</div></div>
+              <div style="text-align:center"><div style="color:var(--muted);font-size:12px">Guesser chose</div><div id="guesserChoice" style="font-size:28px;font-weight:800;margin-top:6px">—</div></div>
+            </div>
+            <div style="text-align:center;margin-top:10px" id="roundOutcome"></div>
+          </div>
+
+          <div class="next-step" id="nextStep">Next step: <span class="highlight" id="nextStepText">Leader selects</span> <span id="countdown" style="margin-left:8px;color:var(--muted)"></span></div>
+        </div>
+      </div>
+
+      <div class="card sidebar">
+        <div style="font-weight:800;margin-bottom:8px">Quick controls</div>
+        <div style="color:var(--muted)">Use keys <strong>1</strong>, <strong>2</strong>, <strong>3</strong>, <strong>4</strong> to pick quickly. Press <strong>Enter</strong> to confirm selection.</div>
+        <div style="margin-top:12px"><button class="btn lightText" id="openRulesBtn">Rules &amp; Instructions</button></div>
+
+        <div style="margin-top:18px;font-weight:700;color:var(--muted)">Players</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div style="flex:1;background:rgba(255,255,255,0.01);padding:10px;border-radius:4px;text-align:center"> <div id="nameA" style="font-weight:800">Player A</div><div style="color:var(--muted);font-size:12px">Score: <span id="scoreA">0</span></div></div>
+          <div style="flex:1;background:rgba(255,255,255,0.01);padding:10px;border-radius:4px;text-align:center"> <div id="nameB" style="font-weight:800">Player B</div><div style="color:var(--muted);font-size:12px">Score: <span id="scoreB">0</span></div></div>
+        </div>
+
+        <div style="margin-top:14px;text-align:center">
+          <button id="rematchBtn" class="btn primary" style="display:none;margin-top:12px">Rematch (keep names)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start modal -->
+  <div id="startModal" class="modal-backdrop" style="display:flex">
+    <div class="modal">
+      <h2>Ready to play?</h2>
+      <p>Select to begin — you can enter player names next.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn ghost" id="cancelStartBtn">Not now</button>
+        <button class="btn primary" id="startBtn">Yes — let's play!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blank pause screen -->
+  <div id="blankScreen" class="blank-screen">
+    <div style="text-align:center">
+      <div style="font-size:20px;margin-bottom:16px;color:var(--muted)">Game paused</div>
+      <button class="btn big primary" id="playNowBtn">Play now</button>
+    </div>
+  </div>
+
+  <!-- Name modal -->
+  <div id="nameModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h2>Enter player names</h2>
+      <p style="color:var(--muted)">Give the players names — these will appear during the whole game.</p>
+      <input id="inputA" placeholder="Player 1 name" style="width:100%;padding:12px;margin-bottom:8px;border-radius:4px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--text)" />
+      <input id="inputB" placeholder="Player 2 name" style="width:100%;padding:12px;margin-bottom:8px;border-radius:4px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--text)" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn ghost" id="backToStartBtn">Back</button>
+        <button class="btn primary" id="saveNamesBtn">Save names & Start</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules modal (elaborate) -->
+  <div id="rulesModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h2>Rules & Instructions</h2>
+      <p style="color:var(--muted)">The game is 10 rounds long and split into two halves. Each half has one player acting as <strong>Leader</strong> and the other as <strong>Guesser</strong>.</p>
+      <ol style="color:var(--muted);margin-left:18px">
+        <li><strong>Rounds & Roles</strong>: Rounds 1–5: Player 1 leads. Rounds 6–10: Player 2 leads.</li>
+        <li><strong>Round Flow</strong>: Leader selects a symbol secretly and confirms → Guesser selects and confirms → Automatic reveal after 3 seconds.</li>
+        <li><strong>Scoring</strong>:
+          <ul style="color:var(--muted);margin-left:12px">
+            <li><strong>Correct match</strong>: Guesser gains +2 points.</li>
+            <li><strong>Near miss</strong> (cyclic next symbol): 0 points. Circle → Triangle → Square → Diamond → Circle </li>
+            <li><strong>Wrong</strong>: Guesser loses -1 point (minimum score is 0).</li>
+            <li><strong>Streak bonus</strong>: 3 consecutive correct guesses by the same guesser yields an immediate +5 bonus (awarded once for that streak).</li>
+          </ul>
+        </li>
+        <li><strong>Reveal</strong>: After the guesser confirms their choice, please wait for 3 seconds to reveal results!</li>
+        <li><strong>End of game</strong>: Winner would be announced after 10 rounds! </li>
+      </ol>
+      <div style="text-align:right;margin-top:12px"><button class="btn primary" id="closeRulesBtn">Got it</button></div>
+    </div>
+  </div>
+
+  <div id="leaderBanner" class="leader-banner"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    // Helpers for modal show/hide
+    const startModal = document.getElementById('startModal');
+    const nameModal = document.getElementById('nameModal');
+    const blankScreen = document.getElementById('blankScreen');
+    const rulesModal = document.getElementById('rulesModal');
+
+    function show(el){ if(!el) return; el.style.display='flex'; }
+    function hide(el){ if(!el) return; el.style.display='none'; }
+
+    // Modal controls
+    document.getElementById('cancelStartBtn').addEventListener('click', ()=>{ hide(startModal); show(blankScreen); });
+    document.getElementById('playNowBtn').addEventListener('click', ()=>{ hide(blankScreen); show(startModal); });
+    document.getElementById('startBtn').addEventListener('click', ()=>{ hide(startModal); show(nameModal); });
+    document.getElementById('backToStartBtn').addEventListener('click', ()=>{ hide(nameModal); show(startModal); });
+    document.getElementById('openRulesBtn').addEventListener('click', ()=>{ show(rulesModal); });
+    document.getElementById('rulesBtn').addEventListener('click', ()=>{ show(rulesModal); });
+    document.getElementById('closeRulesBtn').addEventListener('click', ()=>{ hide(rulesModal); });
+
+    // ---- Game logic state ----
+    const TOTAL_ROUNDS = 10, HALF_ROUNDS = TOTAL_ROUNDS/2, SYMBOLS = ['circle','triangle','square','diamond'];
+    let round = 1; let leader = 'A'; let leaderChoice = null, guesserChoice = null; let scoreA = 0, scoreB = 0; let guessHistory = {A:[], B:[]}; let stage = 'leaderPick'; let currentSelection = null; let names = {A:'Player A', B:'Player B'};
+
+    // UI refs
+    const gameBoard = document.getElementById('gameBoard'); const roleInfo = document.getElementById('roleInfo'); const statusMsg = document.getElementById('statusMsg'); const turnPrompt = document.getElementById('turnPrompt'); const choicesEl = document.getElementById('choices'); const confirmBtn = document.getElementById('confirmBtn'); const clearBtn = document.getElementById('clearBtn'); const revealBtn = document.getElementById('revealBtn'); const leaderChoiceEl = document.getElementById('leaderChoice'); const guesserChoiceEl = document.getElementById('guesserChoice'); const roundOutcome = document.getElementById('roundOutcome'); const nextStepText = document.getElementById('nextStepText'); const countdownEl = document.getElementById('countdown'); const nameAEl = document.getElementById('nameA'); const nameBEl = document.getElementById('nameB'); const scoreAEl = document.getElementById('scoreA'); const scoreBEl = document.getElementById('scoreB'); const leaderBanner = document.getElementById('leaderBanner'); const rematchBtn = document.getElementById('rematchBtn');
+
+    // audio / confetti (as before)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext; const audioCtx = AudioCtx ? new AudioCtx() : null;
+    function playTone(type='click'){ if(!audioCtx) return; const now = audioCtx.currentTime; const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); if(type==='success'){ o.frequency.setValueAtTime(880, now); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.06, now+0.01); o.type='sine'; g.gain.exponentialRampToValueAtTime(0.0001, now+0.4); } else if(type==='fail'){ o.frequency.setValueAtTime(220, now); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.06, now+0.01); o.type='sawtooth'; g.gain.exponentialRampToValueAtTime(0.0001, now+0.5); } else { o.frequency.setValueAtTime(440, now); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.04, now+0.01); o.type='triangle'; g.gain.exponentialRampToValueAtTime(0.0001, now+0.2); } o.start(now); o.stop(now+0.5); }
+
+    const confettiCanvas = document.getElementById('confettiCanvas'); const ctx = confettiCanvas.getContext ? confettiCanvas.getContext('2d') : null; function resizeCanvas(){ if(ctx){ confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight; } } window.addEventListener('resize', resizeCanvas); resizeCanvas(); function runConfetti(duration=3000){ if(!ctx) return; const pieces = []; const colors = ['#00ffd3','#ff3fb8','#8b5cf6','#14b8a6','#00ffc6']; for(let i=0;i<140;i++){ pieces.push({x:Math.random()*confettiCanvas.width,y:-Math.random()*confettiCanvas.height/2, vx:(Math.random()-0.5)*8, vy:Math.random()*4+2, size:Math.random()*8+4, color:colors[Math.floor(Math.random()*colors.length)], rot:Math.random()*360, vr:(Math.random()-0.5)*10}); } const start = performance.now(); function frame(t){ ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); for(const p of pieces){ p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.rot += p.vr*0.02; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6); ctx.restore(); } if(performance.now()-start < duration) requestAnimationFrame(frame); else ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); } requestAnimationFrame(frame); }
+
+    // helpers with safety checks
+    function updateRoundInfo(){ const el = document.getElementById('roundInfo'); if(el) el.textContent = `Round ${round} of ${TOTAL_ROUNDS}`; }
+    function computeRoles(){ leader = (round <= HALF_ROUNDS) ? 'A' : 'B'; const guesser = (leader==='A') ? 'B' : 'A'; const rEl = document.getElementById('roleInfo'); if(rEl) rEl.textContent = `${names[leader]} leads (${round<=HALF_ROUNDS? 'Half 1':'Half 2'})`; return {leader, guesser}; }
+    function enableChoices(){ Array.from(document.querySelectorAll('.choice')).forEach(c=>{ c.style.pointerEvents='auto'; }); }
+    function disableChoices(){ Array.from(document.querySelectorAll('.choice')).forEach(c=>{ c.style.pointerEvents='none'; }); }
+    function clearSelectionUI(){ Array.from(document.querySelectorAll('.choice')).forEach(c=>c.classList.remove('selected')); currentSelection=null; }
+    const glyph = { circle:'●', triangle:'▲', square:'■', diamond:'◆' };
+
+    // timers and guard
+    let autoRevealTimeout = null; let autoRevealInterval = null; let revealInProgress = false;
+
+    function setStage(newStage){
+      // Safety: prevent entering stages when preconditions are not met
+      const roles = computeRoles();
+      // If asked to go to guesserPick but leader hasn't chosen yet, force leaderPick
+      if(newStage === 'guesserPick' && !leaderChoice){
+        newStage = 'leaderPick';
+      }
+      // If asked to go to reveal but choices missing, force guesserPick or leaderPick accordingly
+      if(newStage === 'reveal'){
+        if(!leaderChoice){ newStage = 'leaderPick'; }
+        else if(!guesserChoice){ newStage = 'guesserPick'; }
+      }
+
+      stage = newStage;
+
+      if(stage==='leaderPick'){
+        // ensure roles are up-to-date
+        const r = computeRoles();
+        if(turnPrompt) turnPrompt.textContent = `Leader: ${names[r.leader]} — secretly choose your symbol`;
+        if(statusMsg) statusMsg.textContent = `Next: ${names[r.leader]} selects`;
+        if(nextStepText) nextStepText.textContent = `${names[r.leader]} selects`;
+        if(countdownEl) countdownEl.textContent='';
+        enableChoices(); clearSelectionUI();
+        if(revealArea) revealArea.style.display='none';
+        if(revealBtn) revealBtn.disabled=true;
+        if(confirmBtn) confirmBtn.disabled=false;
+        if(clearBtn) clearBtn.disabled=false;
+      }
+      else if(stage==='guesserPick'){
+        const r = computeRoles();
+        if(turnPrompt) turnPrompt.textContent = `Guesser: ${names[r.guesser]} — try to guess`;
+        if(statusMsg) statusMsg.textContent = `Next: ${names[r.guesser]} selects`;
+        if(nextStepText) nextStepText.textContent = `${names[r.guesser]} selects`;
+        if(countdownEl) countdownEl.textContent='';
+        enableChoices(); clearSelectionUI();
+        if(revealArea) revealArea.style.display='none';
+        if(revealBtn) revealBtn.disabled=true;
+        if(confirmBtn) confirmBtn.disabled=false;
+        if(clearBtn) clearBtn.disabled=false;
+      }
+      else { // reveal
+        if(turnPrompt) turnPrompt.textContent = 'Ready to reveal';
+        if(statusMsg) statusMsg.textContent = 'Next: Reveal';
+        if(nextStepText) nextStepText.textContent = 'Reveal';
+        if(countdownEl) countdownEl.textContent='';
+        disableChoices(); clearSelectionUI();
+        if(revealArea) revealArea.style.display='block';
+        if(revealBtn) revealBtn.disabled=false;
+        if(confirmBtn) confirmBtn.disabled=true;
+        if(clearBtn) clearBtn.disabled=true;
+      }
+    }
+
+    // selection handling
+    choicesEl.addEventListener('click', e=>{ const ch = e.target.closest('.choice'); if(!ch) return; if(stage==='leaderPick' || stage==='guesserPick'){ clearSelectionUI(); ch.classList.add('selected'); currentSelection = ch.dataset.symbol; playTone('click'); } });
+    window.addEventListener('keydown', e=>{ if(e.key==='1') keyboardSelect(0); if(e.key==='2') keyboardSelect(1); if(e.key==='3') keyboardSelect(2); if(e.key==='4') keyboardSelect(3); if(e.key==='Enter') confirmSelection(); });
+    function keyboardSelect(i){ const c = document.querySelectorAll('.choice')[i]; if(!c) return; if(stage!=='leaderPick' && stage!=='guesserPick') return; clearSelectionUI(); c.classList.add('selected'); currentSelection = c.dataset.symbol; playTone('click'); }
+
+    function confirmSelection(){ if(!currentSelection){ alert('Please choose a symbol before confirming.'); return; } const roles = computeRoles(); if(stage==='leaderPick'){ leaderChoice = currentSelection; clearSelectionUI(); setStage('guesserPick'); playTone('click'); // non-blocking tooltip instead of alert
+        const tip = document.getElementById('passTooltip'); if(tip){ tip.style.display='block'; tip.style.opacity='0'; tip.style.transition='opacity 0.18s ease'; setTimeout(()=>{ tip.style.opacity='1'; },10); setTimeout(()=>{ tip.style.opacity='0'; setTimeout(()=>{ tip.style.display='none'; },220); },1600); } }
+      else if(stage==='guesserPick'){
+        // Guesser confirmed — set choice and start 3s auto countdown to reveal
+        guesserChoice = currentSelection; clearSelectionUI(); leaderChoiceEl.textContent = glyph[leaderChoice] || '—'; guesserChoiceEl.textContent = glyph[guesserChoice] || '—'; setStage('reveal'); playTone('click'); // start auto-reveal countdown of 3s
+        startAutoRevealCountdown(3);
+      }
+    }
+
+    confirmBtn.addEventListener('click', confirmSelection);
+    clearBtn.addEventListener('click', ()=>{ clearSelectionUI(); playTone('click'); });
+
+    function startAutoRevealCountdown(seconds){ // clear existing timers
+      if(autoRevealTimeout){ clearTimeout(autoRevealTimeout); autoRevealTimeout = null; } if(autoRevealInterval){ clearInterval(autoRevealInterval); autoRevealInterval = null; }
+      revealInProgress = true; let remaining = seconds; if(countdownEl) countdownEl.textContent = `• reveal in ${remaining}s`;
+      // update display every second
+      autoRevealInterval = setInterval(()=>{ remaining--; if(countdownEl) countdownEl.textContent = `• reveal in ${remaining}s`; if(remaining <= 0){ clearInterval(autoRevealInterval); autoRevealInterval = null; } },1000);
+      // single timeout to trigger reveal exactly once
+      autoRevealTimeout = setTimeout(()=>{ if(autoRevealInterval){ clearInterval(autoRevealInterval); autoRevealInterval = null; } if(countdownEl) countdownEl.textContent = ''; autoRevealTimeout = null; doReveal(); }, seconds * 1000);
+    }
+
+    function doReveal(){ // perform reveal actions once
+      // guard: prevent double-execution
+      if(!revealInProgress) return; if(!leaderChoice || !guesserChoice){ revealInProgress = false; return; }
+      // compute and display outcome
+      const roles = computeRoles(); const outcome = computeOutcome(leaderChoice, guesserChoice); applyOutcome(outcome, roles); if(roundOutcome) roundOutcome.innerHTML = outcome.message; if(scoreAEl) scoreAEl.textContent = scoreA; if(scoreBEl) scoreBEl.textContent = scoreB; if(gameBoard) gameBoard.textContent = `${names.A} vs ${names.B} — Round ${round}`; // animate
+      if(scoreAEl) scoreAEl.classList.add('pulse'); if(scoreBEl) scoreBEl.classList.add('pulse'); setTimeout(()=>{ if(scoreAEl) scoreAEl.classList.remove('pulse'); if(scoreBEl) scoreBEl.classList.remove('pulse'); },700);
+      // advance round after pause
+      setTimeout(()=>{
+        // finalize this reveal cycle
+        round++;
+        // update UI to reflect the new round immediately
+        updateRoundInfo(); if(gameBoard) gameBoard.textContent = `${names.A} vs ${names.B} — Round ${round}`;
+        if(round > TOTAL_ROUNDS){ finishGame(); }
+        else {
+          if(round === HALF_ROUNDS+1){ showLeaderBanner(); }
+          leaderChoice = null; guesserChoice = null; setStage('leaderPick'); if(leaderChoiceEl) leaderChoiceEl.textContent='—'; if(guesserChoiceEl) guesserChoiceEl.textContent='—'; if(roundOutcome) roundOutcome.innerHTML='';
+        }
+        // allow next reveals
+        revealInProgress = false;
+      },900);
+    }
+
+    function computeOutcome(lead, guess){ if(!lead || !guess) return {type:'invalid', message:'Incomplete choices.'}; if(lead===guess) return {type:'correct', message:`<div style="display:inline-block;padding:8px 12px;border-radius:6px;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-magenta));color:#041017;font-weight:800">Correct — Guesser +2</div>`}; const idxL = SYMBOLS.indexOf(lead); const idxG = SYMBOLS.indexOf(guess); if((idxL+1) % SYMBOLS.length === idxG) return {type:'near', message:`<div style="display:inline-block;padding:8px 12px;border-radius:6px;background:rgba(255,255,255,0.02);color:var(--muted);font-weight:700">Almost — no points</div>`}; return {type:'wrong', message:`<div style="display:inline-block;padding:8px 12px;border-radius:6px;background:linear-gradient(90deg,#331a2b,#2b1328);color:var(--text);font-weight:800">Wrong — Guesser -1</div>`}; }
+
+    function applyOutcome(outcome, roles){ const guesser = roles.guesser; if(outcome.type==='correct'){ if(guesser==='A') scoreA+=2; else scoreB+=2; guessHistory[guesser].push(true); playTone('success'); } else if(outcome.type==='near'){ guessHistory[guesser].push(false); playTone('click'); } else if(outcome.type==='wrong'){ if(guesser==='A') scoreA = scoreA - 1; else scoreB = scoreB - 1; guessHistory[guesser].push(false); playTone('fail'); }
+      // streak bonus
+      const gh = guessHistory[guesser]; if(gh.length>=3){ const last3 = gh.slice(-3); if(last3.every(Boolean)){ if(guesser==='A') scoreA+=5; else scoreB+=5; if(roundOutcome) roundOutcome.innerHTML += `<div style="margin-top:8px"><strong>Streak bonus!</strong> +5 to ${names[guesser]}</div>`; gh[gh.length-1]=false; gh[gh.length-2]=false; gh[gh.length-3]=false; } }
+      scoreA = Math.max(0, scoreA); scoreB = Math.max(0, scoreB);
+    }
+
+    // central reset for rematch / fresh start
+    function resetGame(keepNames = true){ // clear timers and state
+      clearTimers(); round = 1; leaderChoice = null; guesserChoice = null; scoreA = 0; scoreB = 0; guessHistory = {A:[], B:[]}; revealInProgress = false;
+      // UI reset
+      if(scoreAEl) scoreAEl.textContent = '0'; if(scoreBEl) scoreBEl.textContent = '0'; if(leaderChoiceEl) leaderChoiceEl.textContent = '—'; if(guesserChoiceEl) guesserChoiceEl.textContent = '—'; if(roundOutcome) roundOutcome.innerHTML = '';
+      updateRoundInfo(); setStage('leaderPick'); if(gameBoard) gameBoard.textContent = `${names.A} vs ${names.B} — Round ${round}`; if(rematchBtn) rematchBtn.style.display = 'none'; // hide rematch until end
+      if(revealBtn) revealBtn.disabled = true; confirmBtn.disabled = false; clearBtn.disabled = false; enableChoices();
+    }
+
+    // rematch button keeps names
+    rematchBtn.addEventListener('click', ()=>{ resetGame(true); });
+
+    // save names and start (fresh)
+    document.getElementById('saveNamesBtn').addEventListener('click', ()=>{ const a = (document.getElementById('inputA').value||'').trim() || 'Player 1'; const b = (document.getElementById('inputB').value||'').trim() || 'Player 2'; names = {A:a, B:b}; if(nameAEl) nameAEl.textContent = a; if(nameBEl) nameBEl.textContent = b; resetGame(false); hide(nameModal); showLeaderBannerIfNeeded(true); });
+
+    // leader banner
+    function showLeaderBanner(){ const newLeader = computeRoles().leader; leaderBanner.textContent = `Leader changed — now ${names[newLeader]} leads`; leaderBanner.style.display='block'; leaderBanner.style.opacity='0'; leaderBanner.style.transition='opacity 0.35s ease'; setTimeout(()=>{ leaderBanner.style.opacity='1'; },10); setTimeout(()=>{ leaderBanner.style.opacity='0'; setTimeout(()=>{ leaderBanner.style.display='none'; },400); },2200); playTone('click'); }
+    function showLeaderBannerIfNeeded(initial=false){ const startLeader = computeRoles().leader; leaderBanner.textContent = `${names[startLeader]} will lead first`; leaderBanner.style.display='block'; leaderBanner.style.opacity='0'; leaderBanner.style.transition='opacity 0.35s ease'; setTimeout(()=>{ leaderBanner.style.opacity='1'; },10); setTimeout(()=>{ leaderBanner.style.opacity='0'; setTimeout(()=>{ leaderBanner.style.display='none'; },400); }, initial?1700:2200); }
+
+    function countCorrect(p){ return (guessHistory[p]||[]).filter(x=>x===true).length; }
+
+    function finishGame(){ const ri = document.getElementById('roundInfo'); if(ri) ri.textContent='All rounds finished'; let msg=''; if(scoreA>scoreB) msg = `<div style="font-weight:800;color:var(--accent-cyan)">${names.A} wins 🏆</div>`; else if(scoreB>scoreA) msg = `<div style="font-weight:800;color:var(--accent-cyan)">${names.B} wins 🏆</div>`; else msg = `<div style="font-weight:800;color:var(--muted)">It's a tie — shared victory 🤝</div>`; if(roundOutcome) roundOutcome.innerHTML = msg + `<div style="margin-top:8px;color:var(--muted);font-size:13px">Final — ${names.A}: ${scoreA} • ${names.B}: ${scoreB}</div>`; if(revealBtn) revealBtn.disabled=true; confirmBtn.disabled=true; clearBtn.disabled=true; disableChoices(); runConfetti(3500); playTone('success'); // show rematch button after short delay
+      setTimeout(()=>{ if(rematchBtn) rematchBtn.style.display = 'inline-block'; },1200);
+    }
+
+    // safety: clear timers on reset or when leaving
+    function clearTimers(){ if(autoRevealTimeout) { clearTimeout(autoRevealTimeout); autoRevealTimeout=null; } if(autoRevealInterval){ clearInterval(autoRevealInterval); autoRevealInterval=null; } revealInProgress = false; }
+
+    // initialize
+    updateRoundInfo(); setStage('leaderPick'); // show start modal on load
+    window.addEventListener('load', ()=>{ show(startModal); });
+
+    // expose internal for debugging
+    window._mm = { runConfetti, playTone, clearTimers, resetGame };
+  </script>
+</body>
+</html>
